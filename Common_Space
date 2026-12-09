@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Common Space · Table 1</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Palette taken from the Common Space mockups: warm sand ground, cream cards,
+   amber primary, olive "checked in", soft green / coral / yellow / lavender states */
+:root{
+  --bg:#EDE6DA; --card:#F8F5EF; --white:#FFFFFF; --ink:#26221E; --muted:#8C847A; --line:#E4DCCF;
+  --amber:#F2B53A; --amber-d:#D99A1E; --olive:#7E9A3B; --green:#8FD3A0; --green-d:#3E9E5C;
+  --red:#EE8A80; --red-d:#D2544A; --yellow:#F6D776; --yellow-d:#C9A02A; --lav:#E3DCF6; --purple:#9B7FE6;
+}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Outfit",system-ui,-apple-system,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;cursor:pointer;border:0}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.wrap{max-width:1180px;margin:0 auto;padding:24px max(4vw,16px) 48px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* header */
+header{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+header h1{font-size:30px;line-height:1.05;margin:0;font-weight:700}
+header p{margin:2px 0 0;color:var(--muted)}
+.grow{flex:1}
+.views{display:inline-flex;background:#5B4636;border-radius:999px;padding:4px;gap:2px}
+.views button{background:none;color:#EADFD2;border-radius:999px;padding:8px 18px;min-height:40px;font-weight:600;font-size:15px}
+.views button[aria-selected=true]{background:var(--card);color:var(--ink);box-shadow:0 2px 6px #0000002a}
+.views button:focus-visible{outline-color:#fff}
+body[data-view=reception] [data-only=booking],body[data-view=booking] [data-only=reception]{display:none!important}
+body[data-view=reception] .grid{grid-template-columns:minmax(0,1fr);max-width:760px;margin:0 auto}
+@media(max-width:600px){header .grow{flex-basis:100%}}
+.pill{display:inline-flex;align-items:center;gap:10px;background:var(--white);border-radius:999px;padding:10px 18px;min-height:44px;font-weight:500}
+.batt[hidden],.power[hidden]{display:none}
+.power.arm{background:var(--red-d);color:#fff}
+.batt .cell{width:30px;height:15px;border:2px solid var(--ink);border-radius:4px;padding:1px;position:relative}
+.batt .cell::after{content:"";position:absolute;right:-5px;top:3px;width:3px;height:5px;border-radius:0 2px 2px 0;background:var(--ink)}
+.batt #battFill{display:block;height:100%;width:0;border-radius:2px;background:var(--olive);transition:width .4s}
+.pill .dot{width:10px;height:10px;border-radius:50%;background:#C9C1B5}
+.pill.on .dot{background:var(--green-d);box-shadow:0 0 0 4px #3E9E5C33}
+
+.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:20px}
+@media(max-width:900px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--card);border-radius:28px;padding:24px}
+.card h2{font-size:20px;margin:0 0 4px;font-weight:600}
+.sub{color:var(--muted);margin:0;font-size:14px}
+
+/* primary + secondary buttons, like the mockups */
+.btn{display:block;width:100%;border-radius:999px;padding:14px 20px;min-height:52px;font-weight:600;font-size:16px;transition:transform .1s,background .2s}
+.btn:active{transform:scale(.98)}
+.btn.primary{background:var(--amber)}
+.btn.primary:hover{background:#EFAA22}
+.btn.ghost{background:var(--white)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.stack-btns{display:grid;gap:10px;margin-top:18px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="grow">
+    <h1>Table 1</h1>
+    <p>Common Space · status light controller</p>
+  </div>
+  <div class="views" role="tablist" aria-label="View">
+    <button role="tab" id="tabBooking" data-view="booking">Booking</button>
+    <button role="tab" id="tabReception" data-view="reception">Reception</button>
+  </div>
+  <span class="pill batt" id="batt" hidden title=""><span class="cell"><span id="battFill"></span></span><span id="battLabel">--%</span></span>
+  <button class="pill power" id="powerBtn" hidden aria-label="Turn the light off"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 3v8"/><path d="M6.3 7.3a8 8 0 1 0 11.4 0"/></svg><span id="powerLabel">Turn off</span></button>
+  <button class="pill" id="connect"><span class="dot"></span><span id="connLabel">Connect light</span></button>
+</header>
+
+<style>
+.light{display:grid;justify-items:center;text-align:center;gap:6px}
+.puck{width:100%;max-width:340px;aspect-ratio:340/190;position:relative}
+.puck svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.badge{display:inline-flex;align-items:center;gap:8px;border-radius:999px;padding:6px 14px;font-weight:600;font-size:14px;background:var(--white)}
+.badge i{width:10px;height:10px;border-radius:50%}
+.state-name{font-size:36px;line-height:1.05;font-weight:700;margin:12px 0 6px}
+.state-desc{color:var(--muted);margin:0}
+.meta{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;justify-content:center}
+.chip{background:var(--white);border-radius:999px;padding:6px 12px;font-size:13px;white-space:nowrap}
+</style>
+
+<div class="grid">
+<div style="display:grid;gap:20px;align-content:start" data-only="booking">
+
+  <section class="card">
+    <div class="light">
+      <div class="puck" id="puck" role="img" aria-label="3D coaster preview showing the light"></div>
+      <div>
+        <span class="badge" id="badge"><i></i><span>Automatic</span></span>
+        <div class="state-name" id="stateName">Available</div>
+        <p class="state-desc" id="stateDesc">Solid green. Anyone can sit here.</p>
+        <div class="meta" id="meta"></div>
+      </div>
+    </div>
+    <div class="quick">
+      <button class="qbtn" data-open="schedBox" aria-expanded="false" aria-controls="schedBox"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>Schedule</button>
+      <button class="qbtn" data-open="bookBox" aria-expanded="false" aria-controls="bookBox"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>Book this table</button>
+    </div>
+    <div class="flow" id="flow" aria-live="polite"></div>
+  </section>
+
+<style>
+.flow-step{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.flow-step b{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:var(--white);color:var(--ink);font-size:12px}
+.hero{border-radius:22px;height:170px;display:grid;place-items:center;position:relative;overflow:hidden;margin-bottom:18px}
+.hero.lav{background:var(--lav)}
+.coaster{width:104px;height:104px;border-radius:50%;background:var(--olive);transition:background .6s ease;box-shadow:0 8px 0 -2px #0000001a;display:grid;place-items:center}
+.coaster::after{content:"";width:24px;height:24px;border-radius:50%;border:4px solid #fff}
+.flow h3{font-size:26px;line-height:1.1;margin:0 0 6px}
+.flow p{color:var(--muted);margin:0;font-size:15px}
+.row-sel{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.seg{background:var(--white);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px}
+.seg[aria-pressed=true]{background:var(--ink);color:#fff}
+.namebox .err{margin-top:10px;background:#FBE3DF;color:#9E3A33;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:500;animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}50%{transform:translateX(5px)}75%{transform:translateX(-3px)}}
+.namebox input[aria-invalid=true]{border-color:var(--red-d);box-shadow:0 0 0 3px #D2544A22}
+.namebox input{font:inherit;font-size:16px;width:100%;margin-top:16px;border:1px solid var(--line);background:var(--white);border-radius:14px;padding:12px 14px;min-height:50px}
+.flow .meta{justify-content:flex-start}
+.quick{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.qbtn{display:inline-flex;align-items:center;gap:8px;background:var(--white);border-radius:999px;padding:10px 16px;min-height:44px;font-weight:500;font-size:14px}
+.qbtn:hover{background:#fff8ee}
+.qbtn[aria-expanded=true]{background:var(--ink);color:#fff}
+.panel[hidden]{display:none!important}
+.phead{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.phead h2{margin:0}
+.phead h2 small{font-weight:400;font-size:13px;color:var(--muted);margin-left:6px}
+.pclose{background:var(--white);width:40px;height:40px;border-radius:50%;font-size:22px;line-height:1;color:var(--muted);flex:none}
+.pclose:hover{color:var(--ink)}
+/* Reception: schedule always shown, darker brown page */
+body[data-view=reception] #schedBox[hidden]{display:block!important}
+body[data-view=reception] #schedBox .pclose{display:none}
+body{transition:background-color .3s}
+body[data-view=reception]{background:#4A382C}
+body[data-view=reception] header h1{color:#F8F1E8}
+body[data-view=reception] header p{color:#CDBBA8}
+body[data-view=reception] .views{background:#6E5646}
+.flow{border-top:1px solid var(--line);margin-top:20px;padding-top:20px}
+.sum{display:inline-flex;align-items:center;gap:10px}
+.sum small{font-weight:400;font-size:13px;color:var(--muted)}
+.ok{display:grid;justify-items:center;text-align:center;gap:6px;padding:10px 0 4px}
+.ok .tick{width:72px;height:72px;border-radius:50%;background:var(--olive);display:grid;place-items:center;animation:pop .45s cubic-bezier(.2,1.4,.4,1)}
+.ok .tick svg{width:36px;height:36px}
+.ok .bar{width:min(240px,80%);height:6px;border-radius:9px;background:var(--white);overflow:hidden;margin-top:10px}
+.ok .bar i{display:block;height:100%;background:var(--olive);animation:fill 1.6s linear forwards}
+@keyframes pop{from{transform:scale(.4);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes fill{from{width:0}to{width:100%}}
+.done{list-style:none;margin:0 0 14px;padding:0;display:grid;gap:6px}
+.done li{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}
+.done li span{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--olive);color:#fff;font-size:11px;font-weight:700}
+.note{font-size:13px;color:var(--red-d);margin-top:10px;min-height:1em}
+</style>
+
+</div>
+
+<div style="display:grid;gap:20px;align-content:start">
+<style>
+.clock{display:flex;align-items:flex-end;gap:16px;flex-wrap:wrap}
+.clock .time{font-size:48px;line-height:1;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.clock .time small{font-size:18px;color:var(--muted);font-weight:500;margin-left:6px}
+.toggle{display:inline-flex;align-items:center;gap:10px;cursor:pointer;user-select:none;font-size:14px;font-weight:500;min-height:44px}
+.toggle input{appearance:none;width:46px;height:28px;border-radius:999px;background:#D6CEC2;position:relative;cursor:pointer;margin:0;transition:background .2s}
+.toggle input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px #0003}
+.toggle input:checked{background:var(--olive)}
+.toggle input:checked::after{transform:translateX(18px)}
+.scrub{display:none;margin-top:14px;gap:10px;align-items:center;flex-wrap:wrap}
+.scrub.show{display:flex}
+.scrub input[type=range]{flex:1 1 220px;accent-color:var(--amber);height:28px}
+.sbtn{background:var(--white);border-radius:999px;padding:8px 14px;min-height:40px;font-size:14px;font-weight:500;white-space:nowrap}
+.sbtn.on{background:var(--ink);color:#fff}
+
+.tl{position:relative;height:64px;margin-top:20px;background:var(--white);border-radius:16px;overflow:hidden}
+.tl .blk{position:absolute;top:10px;bottom:22px;border-radius:8px;padding:2px 6px;font-size:11px;font-weight:600;overflow:hidden;white-space:nowrap}
+.tl .other{background:repeating-linear-gradient(135deg,#F2A38F 0 5px,#F8C9BC 5px 10px)}
+.tl .named{background:#F4B3A3}
+.tl .mine{background:var(--yellow)}
+.tl .done{background:#E4DCCF;color:var(--muted)}
+.legend{display:flex;gap:16px;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:18px;height:12px;border-radius:4px}
+.tl .now{position:absolute;top:0;bottom:0;width:2px;background:var(--ink)}
+.tl .now::before{content:"";position:absolute;top:-1px;left:-4px;width:10px;height:10px;border-radius:50%;background:var(--ink)}
+.tl .tick{position:absolute;bottom:4px;font-size:10px;color:var(--muted);transform:translateX(-50%)}
+</style>
+
+  <section class="card panel" id="schedBox" hidden>
+    <div class="phead"><h2>Schedule <small>Today · 8 AM – 8 PM</small></h2><button class="pclose" data-close="schedBox" aria-label="Close schedule">×</button></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:4px">
+      <label class="toggle"><input type="checkbox" id="simToggle"> Simulate time</label>
+    </div>
+    <div class="clock" style="margin-top:16px">
+      <div class="time" id="clock">--:--</div>
+      <div class="sub" id="clockNote">Live clock</div>
+    </div>
+    <div class="scrub" id="scrub">
+      <input type="range" id="slider" min="480" max="1200" step="1" value="690" aria-label="Simulated time">
+      <button class="sbtn" id="back10">−10 min</button>
+      <button class="sbtn" id="fwd10">+10 min</button>
+      <button class="sbtn" id="play">▶ Play</button>
+    </div>
+    <div class="tl" id="timeline"></div>
+    <div class="legend" data-only="booking"><span><i style="background:var(--yellow)"></i>You</span><span><i style="background:repeating-linear-gradient(135deg,#F2A38F 0 4px,#F8C9BC 4px 8px)"></i>Taken</span></div>
+  </section>
+
+<style>
+.blist{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:10px}
+.bitem{background:var(--white);border-radius:18px;padding:12px 14px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center}
+.bitem .av{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px}
+.bitem b{display:block;font-weight:600}
+.bitem small{color:var(--muted);white-space:nowrap}
+.tag{font-size:12px;font-weight:600;border-radius:999px;padding:4px 10px;white-space:nowrap}
+.xbtn{background:none;color:var(--muted);font-size:20px;width:36px;height:36px;border-radius:50%}
+.xbtn:hover{background:var(--card)}
+form.add{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.3fr) minmax(0,.9fr) auto;gap:8px;margin-top:14px}
+@media(max-width:600px){form.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+form.add input,form.add select{font:inherit;font-size:16px;border:1px solid var(--line);background:var(--white);border-radius:14px;padding:10px 12px;min-height:46px;width:100%}
+form.add button{background:var(--ink);color:#fff;border-radius:14px;padding:0 18px;min-height:46px;font-weight:600}
+.empty{color:var(--muted);font-size:14px;padding:8px 2px}
+</style>
+
+  <section class="card" data-only="reception">
+    <h2>Bookings</h2>
+    <p class="sub">Today's bookings for Table 1. Names are only shown on this side.</p>
+    <ul class="blist" id="blist"></ul>
+  </section>
+
+  <section class="card panel" data-only="booking" id="bookBox" hidden>
+    <div class="phead"><h2>Book this table</h2><button class="pclose" data-close="bookBox" aria-label="Close book this table">×</button></div>
+    <p class="sub" style="margin-top:6px">The light goes yellow 10 min before your booking, and starts the countdown 10 min before it ends.</p>
+    <form class="add" id="addForm">
+      <input id="fName" placeholder="Name" required maxlength="24" aria-label="Name">
+      <input id="fStart" type="time" value="12:00" required aria-label="Start time">
+      <select id="fDur" aria-label="Duration">
+        <option value="30">30 min</option><option value="60">1 h</option>
+        <option value="120" selected>2 h</option><option value="240">4 h</option>
+      </select>
+      <button type="submit">Book</button>
+    </form>
+    <div class="note" id="formNote"></div>
+  </section>
+
+<style>
+details.card summary{cursor:pointer;font-weight:600;font-size:17px;list-style:none;display:flex;justify-content:space-between}
+details.card summary::after{content:"+";color:var(--muted)}
+details[open].card summary::after{content:"–"}
+.mgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+@media(max-width:480px){.mgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mbtn{background:var(--white);border-radius:16px;padding:12px;min-height:48px;font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px}
+.mbtn i{width:12px;height:12px;border-radius:50%;flex:none}
+.mbtn[aria-pressed=true]{outline:2px solid var(--ink)}
+#log{margin-top:12px;font:12px/1.5 ui-monospace,Consolas,monospace;color:var(--muted);background:var(--white);border-radius:14px;padding:10px 12px;height:110px;overflow-y:auto;white-space:pre-wrap}
+</style>
+
+  <details class="card" data-only="booking">
+    <summary>Manual control &amp; log</summary>
+    <p class="sub" style="margin-top:6px">Force a state for testing. Automatic mode resumes when you press “Back to automatic”.</p>
+    <div class="mgrid" id="mgrid"></div>
+    <button class="btn ghost" id="autoBtn" style="margin-top:10px">Back to automatic</button>
+    <div id="log"></div>
+  </details>
+</div>
+</div>
+</div>
+
+<script>
+{
+// ---------- Bluetooth (must match common_space_states.ino) ----------
+const SERVICE_UUID = "6e7a1000-4b5c-4f3a-9c1e-0c5a1e5d0001";
+const STATE_UUID   = "6e7a1001-4b5c-4f3a-9c1e-0c5a1e5d0001";
+const BATTERY_UUID = "6e7a1002-4b5c-4f3a-9c1e-0c5a1e5d0001";
+
+// ---------- Same timings as the firmware ----------
+const UPCOMING_MS = 2*60*1000, ENDING_MS = 60*1000, PULSE_MS = 700, SWEEP_W = 1.6;
+const BOOKED_BREATH = 4000, ENDED_BREATH = 5000, SPIN_MS = 70, N = 16;
+// Use-case rules (in schedule minutes)
+const HEADS_UP = 10, WARN = 10, NO_SHOW = 5,   // no sign-in within 5 min of the start time -> back to available
+      ENDED_HOLD = 5;
+
+const STATES = {
+  available:{name:"Available",     desc:"Solid green. Anyone can sit here.",                        color:"var(--green)", dot:"#7E9A3B"},
+  upcoming: {name:"Booked soon",   desc:"Yellow fading to red. Sign in within 5 min of the start time or the table is released.",  color:"var(--yellow)", dot:"#F2B53A"},
+  signin:   {name:"Checking in",   desc:"Purple light spinning while the coaster is tapped.",       color:"var(--purple)", dot:"#9B7FE6"},
+  booked:   {name:"In use",        desc:"Red breathing. This table is taken.",                      color:"var(--red)", dot:"#E0675C"},
+  ending:   {name:"Ending soon",   desc:"A white glow glides around the red band, filling it white.",            color:"#F4C9C3", dot:"#F2A79E"},
+  ended:    {name:"Session ended", desc:"Soft white breathing. Time to wrap up.",                   color:"#FFFFFF", dot:"#FFFFFF"},
+};
+const ORDER = ["available","upcoming","signin","booked","ending","ended"];
+const AV = ["#E3DCF6","#F6D776","#8FD3A0","#EE8A80","#F2B53A"];
+
+// ---------- App state ----------
+let bookings = [
+  {id:1,name:"Sam",  start:720, end:840, checkedIn:false, checkedOut:false},   // 12:00 – 2:00
+  {id:2,name:"Priya",start:900, end:960, checkedIn:false, checkedOut:false},   // 3:00 – 4:00
+];
+let view = location.hash === "#reception" ? "reception" : "booking";
+let nextId = 3, simOn = false, simMin = 690, playing = null;
+let signingIn = null;          // booking id being signed in, or "walkin"
+let walkinDur = 60, manual = null, current = null, stateStart = performance.now();
+let device = null, chr = null;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = m => { m = Math.floor(m); let h = Math.floor(m/60)%24, mm = m%60, ap = h>=12?"PM":"AM"; h = h%12||12; return `${h}:${String(mm).padStart(2,"0")} ${ap}`; };
+const fmtShort = m => fmt(m).replace(":00 "," ").replace(" AM","a").replace(" PM","p");
+function nowMin(){ if (simOn) return simMin; const d = new Date(); return d.getHours()*60 + d.getMinutes() + d.getSeconds()/60; }
+function log(msg){ const el=$("log"); el.textContent += `[${new Date().toLocaleTimeString()}] ${msg}\n`; el.scrollTop = el.scrollHeight; }
+
+// ---------- The rules: which state should the light be in? ----------
+function activeBooking(now){
+  const s = [...bookings].sort((a,b)=>a.start-b.start);
+  // a booking about to start / in its no-show grace window
+  const upcoming = s.find(b => !b.checkedIn && !b.checkedOut && now >= b.start - HEADS_UP && now < b.start + NO_SHOW);
+  for (const b of s){
+    if (!b.checkedIn || b.checkedOut) continue;
+    if (now < b.end) return b;                                   // in session (booked / ending)
+    if (now < b.end + ENDED_HOLD && !upcoming) return b;         // "ended" hold gives way to the next booking
+  }
+  return upcoming || null;
+}
+// A booking still holds its slot unless it was checked out or became a no-show
+const holdsSlot = (b, now) => !b.checkedOut && !(!b.checkedIn && now >= b.start + NO_SHOW);
+// Bookings need a HEADS_UP gap between them so "upcoming" never overlaps someone else's session
+const conflicts = (start, end, b) => start < b.end + HEADS_UP && end + HEADS_UP > b.start;
+function computeState(){
+  if (manual) return manual;
+  if (signingIn) return "signin";
+  const now = nowMin(), b = activeBooking(now);
+  if (!b) return "available";
+  if (!b.checkedIn) return "upcoming";
+  if (now < b.end - WARN) return "booked";
+  if (now < b.end) return "ending";
+  return "ended";
+}
+
+// ---------- Device ----------
+// Bluetooth allows one operation at a time, so writes and battery reads share a queue
+let gattQ = Promise.resolve(), battChr = null, battTimer = null;
+const queue = fn => (gattQ = gattQ.then(fn, fn));
+async function sendToDevice(st){
+  if (!chr) return;
+  queue(async()=>{ try { await chr.writeValue(new TextEncoder().encode(st)); log("Light → " + st); }
+                   catch(e){ log("Send failed: " + e.message); } });
+}
+function readBattery(){
+  if (!battChr) return;
+  queue(async()=>{ try {
+    const [pct, v] = new TextDecoder().decode(await battChr.readValue()).split(",");
+    showBattery(+pct, +v);
+  } catch(e){ /* busy or disconnected - try next time */ } });
+}
+function showBattery(pct, v){
+  const el = $("batt");
+  if (pct == null){ el.hidden = true; return; }
+  el.hidden = false;
+  if (pct < 0){ $("battLabel").textContent = "No battery"; $("battFill").style.width = "0%"; el.title = "No battery detected"; return; }
+  $("battLabel").textContent = pct + "%";
+  $("battFill").style.width = Math.max(4, pct) + "%";
+  $("battFill").style.background = pct <= 15 ? "var(--red-d)" : pct <= 35 ? "var(--amber)" : "var(--olive)";
+  el.title = `${v.toFixed(2)} V`;
+}
+async function connect(){
+  if (!navigator.bluetooth){ log("No Web Bluetooth here — use Chrome or Edge on desktop/Android."); return; }
+  try{
+    device = await navigator.bluetooth.requestDevice({filters:[{namePrefix:"CommonSpace"},{services:[SERVICE_UUID]}],optionalServices:[SERVICE_UUID]});
+    device.addEventListener("gattserverdisconnected",()=>{ chr=null; battChr=null; clearInterval(battTimer); showBattery(null); setConn(false); log("Light disconnected"); });
+    const srv = await device.gatt.connect();
+    const svc = await srv.getPrimaryService(SERVICE_UUID);
+    chr = await svc.getCharacteristic(STATE_UUID);
+    try { battChr = await svc.getCharacteristic(BATTERY_UUID); } catch(e){ battChr = null; log("No battery reading (update the board's sketch)"); }
+    setConn(true); log("Connected to " + device.name);
+    sendToDevice(current);
+    readBattery(); battTimer = setInterval(readBattery, 15000);
+  }catch(e){ log("Connect failed: " + e.message); }
+}
+// Power off: first tap arms, second tap (within 3 s) sends "off"
+let powerArmed = null;
+$("powerBtn").onclick = () => {
+  if (!chr) return;
+  if (!powerArmed){
+    $("powerBtn").classList.add("arm"); $("powerLabel").textContent = "Tap again to turn off";
+    powerArmed = setTimeout(disarmPower, 3000); return;
+  }
+  disarmPower();
+  queue(async()=>{ try { await chr.writeValue(new TextEncoder().encode("off")); } catch(e){} });
+  log("Light turned off (deep sleep). Press RESET on the board to turn it back on.");
+};
+function disarmPower(){ clearTimeout(powerArmed); powerArmed = null; $("powerBtn").classList.remove("arm"); $("powerLabel").textContent = "Turn off"; }
+function setConn(on){ $("powerBtn").hidden = !on; if (!on) disarmPower();
+   $("connect").classList.toggle("on",on); $("connLabel").textContent = on ? (device?.name||"Connected") : "Connect light"; }
+$("connect").onclick = () => (device && device.gatt.connected) ? device.gatt.disconnect() : connect();
+
+// ---------- Update loop ----------
+function update(){
+  const st = computeState();
+  if (st !== current){
+    if (["booked","ending","ended"].includes(current) && ["available","upcoming"].includes(st)) hasCoaster = false;  // session over: start from step 1 again
+    current = st; stateStart = performance.now();
+    sendToDevice(st);
+    if (!chr) log("State → " + st + " (preview only)");
+  }
+  renderStatus(); renderFlow(); renderClock(); renderTimeline(); renderList(); renderManual();
+}
+
+// ---------- LED ring preview (mirrors the firmware) ----------
+// Simple 3D drawing of the coaster (SVG): black lid + white button, clear LED band, black base
+const CX = 170, RX = 128, RY = 36, Y_LID = 70, Y_LIDB = 86, Y_BAND = 124, Y_BASE = 146, STOPS = 24;
+const sidePath = (y1,y2) => `M${CX-RX} ${y1} L${CX-RX} ${y2} A${RX} ${RY} 0 0 0 ${CX+RX} ${y2} L${CX+RX} ${y1} Z`;
+const frontArc = (y,r=RX,q=RY) => `M${CX-r} ${y} A${r} ${q} 0 0 0 ${CX+r} ${y}`;
+$("puck").innerHTML = `<svg viewBox="0 0 340 190" aria-hidden="true">
+  <defs>
+    <linearGradient id="blk" x1="0" x2="1"><stop offset="0" stop-color="#0b0b0c"/><stop offset=".3" stop-color="#2e2e31"/><stop offset=".55" stop-color="#151517"/><stop offset=".85" stop-color="#222225"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient>
+    <linearGradient id="band" x1="0" x2="1">${Array.from({length:STOPS},(_,i)=>`<stop offset="${(i/(STOPS-1)).toFixed(3)}" stop-color="#555"/>`).join("")}</linearGradient>
+    <linearGradient id="frost" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".3"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".15"/></linearGradient>
+    <radialGradient id="lidTop" cx=".38" cy=".3" r=".8"><stop offset="0" stop-color="#3a3a3e"/><stop offset="1" stop-color="#111113"/></radialGradient>
+  </defs>
+  <ellipse cx="${CX}" cy="${Y_BASE+14}" rx="${RX*.95}" ry="${RY*.55}" fill="#26221E" opacity=".13"/>
+  <path d="${sidePath(Y_BAND,Y_BASE)}" fill="url(#blk)"/>
+  <path d="${sidePath(Y_LIDB,Y_BAND)}" fill="url(#band)"/>
+  <path d="${sidePath(Y_LIDB,Y_BAND)}" fill="url(#frost)"/>
+  <path d="${frontArc(Y_BAND)}" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="1.4"/>
+  <path d="${sidePath(Y_LID,Y_LIDB)}" fill="url(#blk)"/>
+  <path d="${frontArc(Y_LIDB)}" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.4"/>
+  <ellipse cx="${CX}" cy="${Y_LID}" rx="${RX}" ry="${RY}" fill="url(#lidTop)"/>
+  <ellipse cx="${CX}" cy="${Y_LID+1.5}" rx="${RX*.74}" ry="${RY*.74}" fill="#151517" stroke="#000" stroke-opacity=".7" stroke-width="2"/>
+  <path d="${frontArc(Y_LID+1.5,RX*.74,RY*.74)}" fill="none" stroke="#fff" stroke-opacity=".14" stroke-width="1.2"/>
+  <ellipse cx="${CX}" cy="${Y_LID+1}" rx="${RX*.19}" ry="${RY*.19}" fill="#9a9a9e"/>
+  <ellipse cx="${CX}" cy="${Y_LID-2}" rx="${RX*.19}" ry="${RY*.19}" fill="#f4f4f5"/>
+</svg>`;
+const bandStops = [...$("puck").querySelectorAll("#band stop")];
+const gamma = v => Math.round(255*Math.pow(v/255,2.6));
+const wave = (t,p) => (1-Math.cos((t%p)/p*2*Math.PI))/2;
+const breath = (t,p,max) => gamma(8 + wave(t,p)*(max-8));
+const sm = x => { x=Math.min(1,Math.max(0,x)); return x*x*(3-2*x); };
+const mix = (a,b,k) => a.map((v,i)=>v+(b[i]-v)*k);
+const RED=[255,0,0], WHITE=[255,255,255];
+function ledColors(t){
+  const c = Array.from({length:N},()=>[0,0,0]);
+  switch(current){
+    case "available": c.fill([0,180,0]); break;
+    case "upcoming": { const p=Math.min(1,t/UPCOMING_MS); c.fill([255,160*(1-p),0]); break; }
+    case "booked": { c.fill([breath(t,BOOKED_BREATH,255),0,0]); break; }
+    case "signin": { const head=Math.floor(t/SPIN_MS)%N, tail=[255,110,45,15,5];
+      tail.forEach((v,k)=>{ c[(head-k+N)%N]=[v*.6,0,v]; }); break; }
+    case "ending": {
+      const intro = 3*PULSE_MS;
+      if (t < intro){ c.fill(mix(RED,[40,40,40],wave(t,PULSE_MS))); break; }
+      const total=N*(N+1)/2, prog=(t-intro)/ENDING_MS*total;
+      if (prog >= total){ const w=breath(t,ENDED_BREATH,160); c.fill([w,w,w]); break; }   // device has moved to "ended"
+      let rem=prog, w=0; while (w<N && rem >= N-w){ rem -= N-w; w++; }
+      const red=N-w, pos=sm(rem/red)*(red-1);
+      for (let i=0;i<N;i++) c[i] = i>=red ? WHITE : mix(RED,WHITE,sm(1-Math.abs(i-pos)/SWEEP_W));
+      break; }
+    case "ended": { const w=breath(t,ENDED_BREATH,160); c.fill([w,w,w]); break; }
+  }
+  return c;
+}
+// Colour the clear band: front LEDs plus a faint view of the back half through the plastic
+function drawCoaster(c){
+  const at = f => { f = ((f % N) + N) % N; const i0 = Math.floor(f), i1 = (i0+1) % N; return mix(c[i0], c[i1], f - i0); };
+  bandStops.forEach((st,k)=>{
+    const u = k/(STOPS-1)*2 - 1, phi = Math.acos(-u);            // left edge .. right edge
+    const front = at(phi/(2*Math.PI)*N), back = at((2*Math.PI-phi)/(2*Math.PI)*N);
+    const shade = .5 + .5*Math.sqrt(1-u*u);
+    const col = [0,1,2].map(i => Math.min(255, 70*shade + (front[i] + back[i]*.35)*shade) | 0);
+    st.setAttribute("stop-color", `rgb(${col})`);
+  });
+}
+function frame(){
+  drawCoaster(ledColors(performance.now() - stateStart));
+  requestAnimationFrame(frame);
+}
+
+// ---------- Status card ----------
+function renderStatus(){
+  const s = STATES[current], now = nowMin(), b = activeBooking(now);
+  $("stateName").textContent = s.name; $("stateDesc").textContent = s.desc;
+  $("badge").querySelector("i").style.background = s.color;
+  $("badge").querySelector("span").textContent = manual ? "Manual" : "Automatic";
+  const chips = [];
+  if (b && !manual){
+    chips.push(view==="reception" ? `${esc(b.name)} · ${fmt(b.start)} – ${fmt(b.end)}` : b.mine ? `Your booking · ${fmt(b.start)} – ${fmt(b.end)}` : `${fmt(b.start)} – ${fmt(b.end)}`);
+    if (!b.checkedIn && now < b.start) chips.push(`Starts in ${Math.ceil(b.start-now)} min`);
+    else if (!b.checkedIn) chips.push(`No-show in ${Math.ceil(b.start+NO_SHOW-now)} min`);
+    else if (now < b.end) chips.push(`${Math.ceil(b.end-now)} min left`);
+  }
+  $("meta").innerHTML = chips.map(c=>`<span class="chip">${c}</span>`).join("");
+}
+
+// ---------- Check-in flow (mirrors the app screens) ----------
+let flowKey = "", flowNote = "", signName = "", hasCoaster = false, confirming = null;
+function walkinWindow(now){
+  const next = bookings.filter(b=>!b.walkin && holdsSlot(b, now) && b.start > now).sort((a,b)=>a.start-b.start)[0];
+  const limit = next ? next.start - HEADS_UP : Infinity;
+  return Math.floor(Math.min(now + walkinDur, limit) - now);
+}
+const STEPS = ["Grab a coaster", "Sign in", "Confirm", "Checked in"];
+// Finished steps stay as a compact ✓ list; the next step only appears once the one before it is done
+const doneSteps = n => n ? `<ol class="done">${STEPS.slice(0,n).map((t,i)=>`<li><span>✓</span>${String(i+1).padStart(2,"0")} ${t}</li>`).join("")}</ol>` : "";
+function renderFlow(){
+  const now = nowMin(), b = activeBooking(now), st = current;
+  let key, html;
+  if (manual){ key="manual-"+manual; html=`<div class="flow-step">Manual mode</div><h3>Light is forced to “${esc(STATES[manual].name)}”</h3><p>Open Manual control and press “Back to automatic” to resume the booking flow.</p>`; }
+  else if (confirming){
+    const x = bookings.find(y=>y.id===confirming);
+    key = "confirm";
+    html = doneSteps(2) + `<div class="ok" role="status">
+      <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></div>
+      <h3>Confirmed!</h3>
+      <p>Starting your booking${x ? ` · ${fmt(x.start)} – ${fmt(x.end)}` : ""}…</p>
+      <div class="bar"><i></i></div></div>`;
+  }
+  else if (signingIn){
+    const x = bookings.find(y=>y.id===signingIn);
+    const who = signingIn==="walkin" ? `Walk-in · ${walkinWindow(now)} min` : x ? `Booking · ${fmt(x.start)} – ${fmt(x.end)}` : "";
+    key="tap-"+signingIn;
+    html = doneSteps(2) + (signingIn==="walkin"
+      ? `<div class="flow-step"><b>03</b> Tap to check in</div>
+      <h3>Tap your coaster on the table</h3>
+      <p>The light is spinning purple while it pairs. ${who}</p>
+      <div class="stack-btns"><button class="btn primary" data-act="start">I'm ready — start my booking</button>
+      <button class="btn ghost" data-act="cancel">Back</button></div>`
+      : `<div class="flow-step"><b>03</b> Confirm your booking</div>
+      <h3>What name is the booking under?</h3>
+      <p>The light is spinning purple while you sign in. ${who}</p>
+      <form class="namebox" id="nameForm" autocomplete="off">
+        <input id="signName" placeholder="Name on the booking" maxlength="24" aria-label="Name on the booking" value="${esc(signName)}" ${flowNote?'aria-invalid="true"':''}>
+        ${flowNote?`<div class="err" role="alert">${esc(flowNote)}</div>`:""}
+        <div class="stack-btns"><button class="btn primary" type="submit">Confirm &amp; start booking</button>
+        <button class="btn ghost" type="button" data-act="cancel">Back</button></div>
+      </form>`);
+  }
+  else if (b && b.checkedIn && (st==="booked"||st==="ending")){
+    key="in-"+st;
+    html = doneSteps(3) + `<div class="flow-step"><b>04</b> Checked in</div>
+      <h3>${st==="ending"?"Your booking is almost up":"You're checked in"}</h3>
+      <p>Table 1 is yours until ${fmt(b.end)}. ${st==="ending"?"The white countdown is running on the ring.":"The light is red so others know it's taken."}</p>
+      <div class="meta"><span class="chip">${Math.round((b.end-b.start)/60*10)/10} h session</span><span class="chip">${Math.max(0,Math.ceil(b.end-now))} min left</span></div>
+      <div class="stack-btns"><button class="btn ghost" data-act="checkout">Check out early</button></div>`;
+  }
+  else if (st==="ended"){
+    key="ended";
+    html = doneSteps(4) + `<div class="flow-step"><b>05</b> Session ended</div>
+      <h3>Your booking has ended</h3><p>Return your coaster to the front desk stand. The table frees up automatically in a few minutes.</p>
+      <div class="stack-btns"><button class="btn primary" data-act="checkout">Check out now</button></div>`;
+  }
+  else {
+    const mins = walkinWindow(now);
+    const canWalk = !!b || mins >= 10;
+    const next = bookings.filter(x=>!x.walkin && holdsSlot(x, now) && x.start > now).sort((p,q)=>p.start-q.start)[0];
+    if (!hasCoaster || !canWalk){
+      // Step 1 - nothing else is shown until the person has a coaster
+      key = "s1-" + canWalk;
+      html = `<div class="flow-step"><b>01</b> Grab a coaster</div>
+      <h3>${canWalk ? "Grab any coaster" : "This table is booked soon"}</h3>
+      <p>${canWalk ? "It's self-serve: the stand is right next to the front desk. No line, no staff needed."
+                   : `Check-in for the next booking opens at ${next ? fmt(next.start - HEADS_UP) : "the booking time"}. Try another table for now.`}</p>
+      <div class="stack-btns"><button class="btn primary" data-act="coaster" ${canWalk?"":"disabled"}>I have a coaster</button></div>`;
+    } else {
+      // Step 2 - sign in for the booking, or as a walk-in
+      key = "s2-" + (b?b.id:"w") + "-" + walkinDur;
+      html = doneSteps(1) + `<div class="flow-step"><b>02</b> Sign in</div>
+      <h3>${b ? "Sign in for your booking" : "Sign in as a walk-in"}</h3>
+      <p>${b ? `Booking · ${fmt(b.start)} – ${fmt(b.end)}` : `How long do you need? Up to ${mins} min is free.`}</p>
+      ${b ? "" : `<div class="row-sel" role="group" aria-label="Walk-in length">${[30,60,120].map(d=>`<button class="seg" data-dur="${d}" aria-pressed="${d===walkinDur}">${d<60?d+" min":d/60+" h"}</button>`).join("")}</div>`}
+      <div class="stack-btns"><button class="btn primary" data-act="signin">Sign in</button>
+      <button class="btn ghost" data-act="nocoaster">Back</button></div>`;
+    }
+  }
+  if (key + flowNote !== flowKey){ flowKey = key + flowNote; $("flow").innerHTML = html + (flowNote && !html.includes('class="err"')?`<div class="note">${esc(flowNote)}</div>`:""); }
+}
+$("flow").addEventListener("click", e=>{
+  const dur = e.target.closest("[data-dur]"); if (dur){ walkinDur = +dur.dataset.dur; update(); return; }
+  const btn = e.target.closest("[data-act]"); if (!btn) return;
+  const now = nowMin(), b = activeBooking(now), act = btn.dataset.act;
+  if (act==="coaster"){ hasCoaster = true; }
+  if (act==="nocoaster"){ hasCoaster = false; }
+  if (act==="signin"){ setPanel("schedBox", true); }
+  if (act==="signin"){ signingIn = b ? b.id : "walkin"; signName = ""; flowNote = ""; log("Sign in started"); }
+  if (act==="cancel"){ confirming = null; signingIn = null; flowNote = ""; log("Sign in cancelled"); }
+  if (act==="start"){
+    if (signingIn==="walkin"){
+      const len = walkinWindow(now), start = Math.floor(now);
+      const w = {id:nextId++, name:"Walk-in", walkin:true, mine:true, start, end:start+len, checkedIn:false, checkedOut:false};
+      bookings.push(w); confirming = w.id; flowKey = ""; update();
+      setTimeout(()=>{ if (confirming !== w.id) return; w.checkedIn = true; signingIn = null; confirming = null; log("Walk-in started"); update(); }, 1600);
+      return;
+    }
+  }
+  if (act==="checkout"){ hasCoaster = false; }
+  if (act==="checkout" && b){ b.checkedOut = true; b.end = Math.min(b.end, Math.floor(now)); log("Checked out"); }
+  update();
+});
+
+// Booking sign-in: the name must match the booking; the light stays purple until it does
+$("flow").addEventListener("submit", e=>{
+  e.preventDefault();
+  const x = bookings.find(y=>y.id===signingIn); if (!x) return;
+  signName = $("signName").value.trim(); flowNote = "";
+  if (!signName){ flowNote = "Type the name the booking was made under."; }
+  else if (signName.toLowerCase() !== x.name.trim().toLowerCase()){
+    flowNote = `"${signName}" doesn't match this booking. Check the spelling, or ask the front desk.`;
+  }
+  if (flowNote){
+    flowKey = ""; update();
+    const i = $("signName"); if (i){ i.focus(); i.select(); i.scrollIntoView({block:"center", behavior:"smooth"}); }
+    return;
+  }
+  // Show a clear "Confirmed" moment (light stays purple), then move on to booked
+  confirming = x.id; flowKey = ""; update();
+  setTimeout(()=>{
+    if (confirming !== x.id) return;
+    x.checkedIn = true; x.mine = true; signingIn = null; signName = ""; confirming = null;
+    log("Signed in for the " + fmt(x.start) + " booking"); update();
+  }, 1600);
+});
+
+// ---------- Clock + simulator ----------
+function renderClock(){
+  const t = fmt(nowMin()).split(" ");
+  $("clock").innerHTML = `${t[0]}<small>${t[1]}</small>`;
+  $("clockNote").textContent = simOn ? (playing ? "Simulating · 1 min per second" : "Simulated time") : "Live clock";
+  $("slider").value = Math.round(simMin);
+}
+$("simToggle").onchange = e => { simOn = e.target.checked; $("scrub").classList.toggle("show", simOn); if (!simOn) stopPlay(); update(); };
+$("slider").oninput = e => { simMin = +e.target.value; update(); };
+$("back10").onclick = () => { simMin = Math.max(480, simMin-10); update(); };
+$("fwd10").onclick  = () => { simMin = Math.min(1200, simMin+10); update(); };
+function stopPlay(){ clearInterval(playing); playing = null; $("play").textContent="▶ Play"; $("play").classList.remove("on"); }
+$("play").onclick = () => {
+  if (playing) return stopPlay();
+  $("play").textContent="❚❚ Pause"; $("play").classList.add("on");
+  playing = setInterval(()=>{ simMin = Math.min(1200, simMin+1); if (simMin>=1200) stopPlay(); update(); }, 1000);
+};
+
+// ---------- Timeline + list ----------
+function renderTimeline(){
+  const a=480, z=1200, pct = m => ((m-a)/(z-a)*100);
+  let h = "";
+  for (let m=a+120; m<z; m+=120) h += `<span class="tick" style="left:${pct(m)}%">${fmtShort(m)}</span>`;
+  bookings.forEach(b=>{
+    // Booking side: yellow = yours, striped salmon = someone else's (no label). Reception: salmon with names.
+    const mine = view === "booking" && b.mine;
+    const cls = b.checkedOut ? "blk done" : mine ? "blk mine" : view === "booking" ? "blk other" : "blk named";
+    const label = view === "reception" ? esc(b.name) : mine ? "You" : "";
+    const tip = view === "reception" ? esc(b.name) : mine ? "Your booking" : "Booked";
+    h += `<div class="${cls}" style="left:${pct(b.start)}%;width:${pct(b.end)-pct(b.start)}%" title="${tip} · ${fmt(b.start)} – ${fmt(b.end)}">${label}</div>`;
+  });
+  const n = nowMin(); if (n>=a && n<=z) h += `<div class="now" style="left:${pct(n)}%"></div>`;
+  $("timeline").innerHTML = h;
+}
+function renderList(){
+  const now = nowMin(), act = activeBooking(now);
+  const s = [...bookings].sort((a,b)=>a.start-b.start);
+  if (!s.length){ $("blist").innerHTML = `<li class="empty">No bookings today. Add one below.</li>`; return; }
+  $("blist").innerHTML = s.map((b,i)=>{
+    let tag, bg;
+    if (!(act && act.id===b.id) && (b.checkedOut || (now >= b.end && b.checkedIn))) { tag="Done"; bg="#E4DCCF"; }
+    else if (!b.checkedIn && now >= b.start + NO_SHOW) { tag="No-show"; bg="#F1E6E2"; }
+    else if (act && act.id===b.id) { tag=STATES[current].name; bg=STATES[current].color; }
+    else { tag="Scheduled"; bg="var(--card)"; }
+    return `<li class="bitem"><span class="av" style="background:${AV[i%AV.length]}">${esc(b.name[0]||"?")}</span>
+      <div><b>${esc(b.name)}</b><small>${fmt(b.start)} – ${fmt(b.end)}</small></div>
+      <div style="display:flex;align-items:center;gap:4px"><span class="tag" style="background:${bg}">${tag}</span>
+      <button class="xbtn" data-del="${b.id}" aria-label="Cancel ${esc(b.name)}'s booking" title="Cancel booking">×</button></div></li>`;
+  }).join("");
+}
+$("blist").addEventListener("click", e=>{
+  const d = e.target.closest("[data-del]"); if (!d) return;
+  const id = +d.dataset.del; bookings = bookings.filter(b=>b.id!==id);
+  if (signingIn===id) signingIn = null; update();
+});
+$("addForm").addEventListener("submit", e=>{
+  e.preventDefault();
+  const name = $("fName").value.trim(), [h,m] = $("fStart").value.split(":").map(Number), dur = +$("fDur").value;
+  const start = h*60+m, end = start+dur;
+  if (!name || isNaN(start)) return;
+  const now = nowMin(), note = $("formNote");
+  if (start < Math.floor(now)){ note.textContent = "That start time has already passed."; return; }
+  // Nothing can overlap: not other bookings, and not a walk-in that has already started
+  // (bookings win when a walk-in is created, but an active walk-in keeps its time)
+  const clash = bookings.find(b => holdsSlot(b, now) && conflicts(start, end, b));
+  if (clash){
+    note.textContent = clash.walkin
+      ? `A walk-in has the table until ${fmt(clash.end)}. Book ${fmt(clash.end + HEADS_UP)} or later.`
+      : `Too close to ${clash.name}'s booking (${fmt(clash.start)} – ${fmt(clash.end)}). Leave at least ${HEADS_UP} min between bookings.`;
+    return;
+  }
+  bookings.push({id:nextId++, name, start, end, mine: view === "booking", checkedIn:false, checkedOut:false});
+  note.textContent = ""; $("fName").value = ""; log(`Booked ${name} ${fmt(start)} – ${fmt(end)}`); update();
+});
+
+// ---------- Manual control ----------
+$("mgrid").innerHTML = ORDER.map(k=>`<button class="mbtn" data-st="${k}"><i style="background:${STATES[k].color};box-shadow:inset 0 0 0 1px #0002"></i>${STATES[k].name}</button>`).join("");
+$("mgrid").addEventListener("click", e=>{ const b=e.target.closest("[data-st]"); if(!b) return; manual=b.dataset.st; current=null; update(); });
+$("autoBtn").onclick = () => { manual=null; update(); };
+function renderManual(){ document.querySelectorAll(".mbtn").forEach(b=>b.setAttribute("aria-pressed", manual===b.dataset.st)); }
+
+// Schedule / Book panels only open from the buttons under the coaster (or the × inside them)
+function setPanel(id, open){
+  $(id).hidden = !open;
+  const q = document.querySelector(`.qbtn[data-open="${id}"]`); if (q) q.setAttribute("aria-expanded", open);
+}
+document.querySelector(".quick").addEventListener("click", e=>{
+  const b = e.target.closest("[data-open]"); if (!b) return;
+  const id = b.dataset.open, open = $(id).hidden;
+  setPanel(id, open);
+  if (!open) return;
+  $(id).scrollIntoView({behavior:"smooth", block:"start"});
+  if (id === "bookBox") setTimeout(()=>$("fName").focus({preventScroll:true}), 350);
+});
+document.addEventListener("click", e=>{ const c = e.target.closest("[data-close]"); if (c) setPanel(c.dataset.close, false); });
+
+// ---------- Booking / Reception views ----------
+function setView(v){
+  view = v; document.body.dataset.view = v;
+  ["Booking","Reception"].forEach(n => $("tab"+n).setAttribute("aria-selected", v === n.toLowerCase()));
+  try { history.replaceState(null, "", v === "reception" ? "#reception" : location.pathname + location.search); } catch(e){}
+  flowKey = ""; update();
+}
+document.querySelector(".views").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (b) setView(b.dataset.view); });
+
+// ---------- Start ----------
+log(navigator.bluetooth ? "Ready. Connect the light, or just use the preview." : "This browser has no Web Bluetooth — preview only.");
+setView(view); requestAnimationFrame(frame); setInterval(update, 1000);
+}
+</script>
+</body>
+</html>
